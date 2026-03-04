@@ -194,7 +194,7 @@ function App() {
             <div className="app-container">
                 <header className="header glass" style={{ padding: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div><h1>Dataset Management</h1><p>Soil Samples & Test Parameters</p></div>
-                    <button className="btn btn-secondary" onClick={() => setView('dashboard')}><Home size={18} /> Home</button>
+                    <button className="btn btn-secondary" onClick={() => setView('dashboard')}><Home size={18} /> Dashboard</button>
                 </header>
                 <div className="main-content" style={{ gridTemplateColumns: 'minmax(300px, 1fr) 1fr', gap: '1.5rem' }}>
                     <div className="soil-props" style={{ height: 'fit-content' }}>
@@ -215,18 +215,29 @@ function App() {
                             <div className="control-group"><label>Modified Void Ratio</label><input type="number" step="0.01" value={configSim.post_erosion.void_ratio} onChange={e => setConfigSim({ ...configSim, post_erosion: { ...configSim.post_erosion, void_ratio: parseFloat(e.target.value) } })} /></div>
                             <div className="control-group"><label>Degraded Cohesion c' (Pa)</label><input type="number" value={configSim.post_erosion.cohesion} onChange={e => setConfigSim({ ...configSim, post_erosion: { ...configSim.post_erosion, cohesion: parseFloat(e.target.value) } })} /></div>
                         </div>
-                        <div className="prop-card glass" style={{ marginTop: 'auto', border: configSim?.is_template ? '2px solid var(--primary)' : '1px solid var(--surface-border)' }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                                <span style={{ fontSize: '0.8rem', color: configSim?.is_template ? 'var(--primary)' : 'var(--text-muted)', fontWeight: 'bold' }}>
+                        <div className="prop-card glass" style={{ marginTop: 'auto', border: configSim?.is_template ? '2px solid var(--primary)' : '1px solid var(--surface-border)', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <span style={{ fontSize: '0.75rem', color: configSim?.is_template ? 'var(--primary)' : 'var(--text-muted)', fontWeight: 'bold', letterSpacing: '0.05em' }}>
                                     {configSim?.is_template ? "BASELINE TEMPLATE ACTIVE" : "CUSTOM DYNAMIC CONFIG ACTIVE"}
                                 </span>
                                 {configSim?.is_template && <Database size={14} color="var(--primary)" />}
                             </div>
-                            <button className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }} onClick={saveConfigSim}><Save size={18} /> Apply & Save to Dynamic</button>
-                            <button className="btn btn-secondary" style={{ width: '100%', justifyContent: 'center', marginTop: '0.5rem', color: '#f87171' }} onClick={resetToOriginal}><RotateCcw size={18} /> Reset All to Baseline</button>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', marginTop: '1.5rem', borderTop: '1px solid var(--surface-border)', paddingTop: '1rem' }}>
-                                <label className="btn btn-secondary btn-mini" style={{ cursor: 'pointer' }}><Upload size={16} /> Load JSON<input type="file" style={{ display: 'none' }} onChange={e => { const r = new FileReader(); r.onload = ev => { setConfigSim(JSON.parse(ev.target.result)); alert("Custom Dataset Loaded. Click 'Apply' to finalize."); }; r.readAsText(e.target.files[0]); }} /></label>
-                                <button className="btn btn-secondary btn-mini" onClick={() => { const b = new Blob([JSON.stringify(configSim, null, 4)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'sim_config_export.json'; a.click(); }}><FileJson size={16} /> Export JSON</button>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                                <button className="btn btn-primary" style={{ width: '100%' }} onClick={saveConfigSim}>
+                                    <Save size={18} /> Apply Changes
+                                </button>
+                                <button className="btn btn-danger" style={{ width: '100%' }} onClick={resetToOriginal}>
+                                    <RotateCcw size={18} /> Reset to Baseline
+                                </button>
+                            </div>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginTop: '0.5rem', borderTop: '1px solid var(--surface-border)', paddingTop: '1.25rem' }}>
+                                <label className="btn btn-secondary btn-mini" style={{ cursor: 'pointer' }}>
+                                    <Upload size={16} /> Load JSON
+                                    <input type="file" style={{ display: 'none' }} onChange={e => { const r = new FileReader(); r.onload = ev => { setConfigSim(JSON.parse(ev.target.result)); alert("Custom Dataset Loaded. Click 'Apply' to finalize."); }; r.readAsText(e.target.files[0]); }} />
+                                </label>
+                                <button className="btn btn-secondary btn-mini" onClick={() => { const b = new Blob([JSON.stringify(configSim, null, 4)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'sim_config_export.json'; a.click(); }}>
+                                    <FileJson size={16} /> Export JSON
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -254,17 +265,17 @@ function App() {
                             <h3><Activity size={20} color="#f87171" /> Rendering Style</h3>
                             <div className="control-group" style={{ display: 'flex', justifyContent: 'space-between' }}><label>Base:</label><input type="color" value={config3d.colors.start} onChange={e => setConfig3d({ ...config3d, colors: { ...config3d.colors, start: e.target.value } })} /></div>
                             <div className="control-group" style={{ display: 'flex', justifyContent: 'space-between' }}><label>Apex:</label><input type="color" value={config3d.colors.end} onChange={e => setConfig3d({ ...config3d, colors: { ...config3d.colors, end: e.target.value } })} /></div>
-                            <div className="control-group" style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '0.5rem' }}>
-                                <label style={{ margin: 0 }}>Auto Rotate:</label>
+                            <div className="control-group" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.5rem' }}>
+                                <label style={{ margin: 0 }}>Auto Rotate</label>
                                 <button
-                                    className={`btn ${autoRotate ? 'btn-primary' : 'btn-secondary'}`}
+                                    className={`btn btn-mini ${autoRotate ? 'btn-primary' : 'btn-secondary'}`}
                                     onClick={() => setAutoRotate(!autoRotate)}
-                                    style={{ padding: '0.2rem 1rem', fontSize: '0.8rem' }}
+                                    style={{ width: '60px', borderRadius: '20px' }}
                                 >
                                     {autoRotate ? "ON" : "OFF"}
                                 </button>
                             </div>
-                            <div style={{ marginTop: '1rem', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                            <div style={{ marginTop: '1.25rem', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                                 <button className="btn btn-primary" onClick={saveConfig3d}><Save size={16} /> Set Default</button>
                                 <button className="btn btn-secondary" onClick={() => {
                                     const canvas = document.querySelector('canvas');
@@ -297,9 +308,9 @@ function App() {
             <header className="header glass">
                 <h1>Cyclic Triaxial Simulation Engine</h1>
                 <p>Advanced Research Platform for Soil Liquefaction & Internal Erosion</p>
-                <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', marginTop: '1.5rem' }}>
-                    <button className="btn btn-secondary" style={{ padding: '0.7rem 1.5rem' }} onClick={() => setView('settings')}><Database size={18} /> Manage Dataset</button>
-                    <button className="btn btn-secondary" style={{ padding: '0.7rem 1.5rem' }} onClick={() => setView('visualizer')}><Maximize2 size={18} /> 3D Analysis</button>
+                <div style={{ display: 'flex', gap: '1.25rem', justifyContent: 'center', marginTop: '2rem' }}>
+                    <button className="btn btn-secondary" style={{ padding: '0.8rem 2rem' }} onClick={() => setView('settings')}><Database size={18} /> Manage Dataset</button>
+                    <button className="btn btn-primary" style={{ padding: '0.8rem 2rem' }} onClick={() => setView('visualizer')}><Maximize2 size={18} /> 3D Analysis</button>
                 </div>
             </header>
 
@@ -325,7 +336,7 @@ function App() {
                             <h3 style={{ margin: 0, textShadow: '0 2px 10px rgba(0,0,0,1)', color: '#fff', fontSize: '1.4rem' }}>3D Particle State</h3>
                             <p style={{ margin: 0, fontSize: '0.9rem', color: '#60a5fa', fontWeight: 'bold' }}>Dynamic DEM Preview</p>
                         </div>
-                        <button className="btn btn-primary btn-mini" style={{ padding: '0.5rem 1rem' }} onClick={() => setView('visualizer')}>
+                        <button className="btn btn-primary btn-mini" onClick={() => setView('visualizer')}>
                             <Maximize2 size={16} /> Advanced Analysis
                         </button>
                     </div>
@@ -357,11 +368,11 @@ function App() {
                 ))}
             </div>
 
-            <div className="controls glass" style={{ marginTop: '3rem' }}>
-                <button className="btn btn-primary" onClick={runSimulation} disabled={running} style={{ padding: '1rem 2rem', fontSize: '1.1rem' }}>
+            <div className="controls glass" style={{ marginTop: '3rem', padding: '2.5rem' }}>
+                <button className="btn btn-primary" onClick={runSimulation} disabled={running} style={{ padding: '1.2rem 2.5rem', fontSize: '1.1rem' }}>
                     {running ? "Analyzing All Conditions..." : "Launch Simulation Batch Pipeline"}
                 </button>
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <div style={{ display: 'flex', gap: '1rem', width: '100%', justifyContent: 'center', marginTop: '0.5rem' }}>
                     <a href="/report" target="_blank" className="btn btn-secondary"><Download size={20} /> Report PDF</a>
                     <a href="/csv" className="btn btn-secondary"><FileJson size={20} /> Dataset Export</a>
                 </div>

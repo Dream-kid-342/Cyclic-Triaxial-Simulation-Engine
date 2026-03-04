@@ -80,6 +80,7 @@ body {
   font-weight: 800;
   background: linear-gradient(to right, #60a5fa, #a78bfa);
   -webkit-background-clip: text;
+  background-clip: text;
   color: transparent;
   margin-bottom: 0.5rem;
   position: relative;
@@ -150,6 +151,7 @@ body {
   color: var(--text-main);
   background: linear-gradient(135deg, white, var(--accent));
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
   margin-bottom: 0.5rem;
 }
@@ -305,79 +307,104 @@ tr:hover td {
 /* Buttons */
 .controls {
   display: flex;
-  gap: 1rem;
+  gap: 1.25rem;
   justify-content: center;
-  padding: 2rem 0;
+  padding: 2.5rem 0;
   flex-wrap: wrap;
 }
 
 .btn {
-  padding: 0.8rem 1.8rem;
-  border-radius: 99px;
+  padding: 0.75rem 1.5rem;
+  border-radius: 12px;
   font-family: var(--font-main);
   font-weight: 600;
-  font-size: 1rem;
+  font-size: 0.95rem;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  transition: all 0.3s ease;
+  justify-content: center;
+  gap: 0.6rem;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   text-decoration: none;
-  border: none;
+  border: 1px solid transparent;
   outline: none;
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+}
+
+.btn:active {
+  transform: scale(0.97);
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  background: linear-gradient(135deg, var(--primary), #6366f1);
   color: white;
-  box-shadow: 0 4px 15px var(--primary-glow);
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.btn-primary:hover {
+.btn-primary:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px var(--primary-glow);
+  box-shadow: 0 8px 20px rgba(79, 70, 229, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.3);
   filter: brightness(1.1);
 }
 
-.btn-primary:active {
-  transform: translateY(1px);
-}
-
 .btn-secondary {
-  background: transparent;
+  background: rgba(30, 41, 59, 0.5);
   color: var(--text-main);
   border: 1px solid var(--surface-border);
+  backdrop-filter: blur(8px);
 }
 
-.btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.05);
+.btn-secondary:hover:not(:disabled) {
+  background: rgba(51, 65, 85, 0.8);
   border-color: rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
+}
+
+.btn-danger {
+  background: rgba(239, 68, 68, 0.1);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #ef4444;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid transparent;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-main);
 }
 
 .btn-mini {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: white;
-  width: 32px;
-  height: 32px;
-  border-radius: 6px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s ease;
-  font-weight: bold;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.85rem;
+  border-radius: 8px;
 }
 
-.btn-mini:hover:not(:disabled) {
-  background: var(--primary);
-  border-color: var(--primary);
-  transform: scale(1.1);
+/* Small square/icon button */
+.btn-icon {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 10px;
+  flex-shrink: 0;
 }
 
-.btn-mini:disabled {
-  opacity: 0.3;
+.btn:disabled {
+  opacity: 0.5;
   cursor: not-allowed;
+  filter: grayscale(0.5);
 }
 
 .spinner-overlay {
@@ -415,6 +442,7 @@ tr:hover td {
   font-weight: 600;
   background: linear-gradient(to right, #60a5fa, #a78bfa);
   -webkit-background-clip: text;
+  background-clip: text;
   color: transparent;
   animation: pulse 2s ease-in-out infinite;
 }
