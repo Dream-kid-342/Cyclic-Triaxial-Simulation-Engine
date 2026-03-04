@@ -1,0 +1,71 @@
+; =============================================================================
+; record_outputs.fis
+; PFC3D 6.0 FISH Script — Export Simulation Results to Files
+;
+; Exports all required output histories to CSV files after simulation run.
+; Output files land in: output/results/
+;
+; MUST be called after cyclic_loading.fis completes.
+; =============================================================================
+
+fish define export_results
+    local filename = "output/results/pfc3d_" + g_erosion_state + ...
+                     "_CSR" + string(g_csr) + ".csv"
+
+    io.out("Exporting results to: " + filename)
+
+    ; Open output file
+    local fid = file.open(filename, "write", "text")
+
+    ; Write CSV header
+    file.write(fid, "Cycle_N,Axial_Strain_pct,Pore_Pressure_kPa," + ...
+                    "Pore_Pressure_Ratio,Deviatoric_Stress_kPa," + ...
+                    "Mean_Eff_Stress_kPa,q_kPa")
+
+    ; ----------------------------------------------------------
+    ; Write history data
+    ; ----------------------------------------------------------
+    local n_steps = history.size("axial_strain")
+    local i = 1
+    loop while i <= n_steps
+        local cycle_val  = history.x("axial_strain", i)
+        local strain_val = history.y("axial_strain", i) * 100.0    ; Convert to %
+        local pp_val     = history.y("pore_pressure", i) / 1000.0  ; Convert to kPa
+        local pp_ratio   = pp_val / (g_confining_pa / 1000.0)
+        local sd_val     = history.y("deviatoric_stress", i) / 1000.0
+        local meff_val   = history.y("mean_eff_stress", i) / 1000.0
+        local q_val      = sd_val
+
+        file.write(fid, string(cycle_val) + "," + ...
+                        string(strain_val) + "," + ...
+                        string(pp_val) + "," + ...
+                        string(pp_ratio) + "," + ...
+                        string(sd_val) + "," + ...
+                        string(meff_val) + "," + ...
+                        string(q_val))
+        i = i + 1
+    end_loop
+
+    file.close(fid)
+    io.out("Results exported successfully.")
+    io.out("Cycles to failure: " + string(g_cycle_count))
+    io.out("Final axial strain: " + string(g_axial_strain * 100) + "%")
+    io.out("Failed: " + string(g_failed))
+end
+@export_results
+
+; ----------------------------------------------------------
+; Save PFC3D state file (can be reloaded)
+; ----------------------------------------------------------
+fish define save_state
+    local savename = "output/results/pfc3d_state_" + g_erosion_state + ...
+                     "_CSR" + string(g_csr)
+    command
+        model save [savename]
+    end_command
+    io.out("State saved: " + savename)
+end
+@save_state
+
+io.out("=== Simulation Complete ===")
+io.out("State: " + g_erosion_state + "-erosion | CSR: " + string(g_csr))

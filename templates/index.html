@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyclic Triaxial Simulation — Weathered Granite Soil</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --navy: #1a3c6e;
+            --blue: #2e5c9e;
+            --red: #c0392b;
+            --bg: #0d1b2a;
+            --card: #1a2840;
+            --card2: #1f3050;
+            --text: #e8edf5;
+            --muted: #8ba0bc;
+            --border: #2a4070;
+            --green: #27ae60;
+            --accent: #3d85c8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* HEADER */
+        header {
+            background: linear-gradient(135deg, #0d1b2a 0%, #1a3c6e 100%);
+            border-bottom: 1px solid var(--border);
+            padding: 2rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(ellipse at 50% 50%, rgba(61, 133, 200, 0.08) 0%, transparent 70%);
+        }
+
+        header h1 {
+            font-size: 1.9rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            margin-bottom: 0.4rem;
+        }
+
+        header p {
+            color: var(--muted);
+            font-size: 0.95rem;
+        }
+
+        .badge-row {
+            display: flex;
+            gap: 0.6rem;
+            justify-content: center;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            background: rgba(61, 133, 200, 0.18);
+            border: 1px solid rgba(61, 133, 200, 0.4);
+            color: #7ec8f7;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.78rem;
+            font-weight: 500;
+        }
+
+        /* NAV */
+        nav {
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            gap: 0;
+            overflow-x: auto;
+        }
+
+        nav a {
+            color: var(--muted);
+            text-decoration: none;
+            padding: 1rem 1.5rem;
+            font-size: 0.88rem;
+            font-weight: 500;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        nav a:hover,
+        nav a.active {
+            color: var(--text);
+            border-bottom-color: var(--accent);
+            background: rgba(61, 133, 200, 0.08);
+        }
+
+        /* LAYOUT */
+        main {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* STAT CARDS */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.25rem;
+            text-align: center;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent);
+        }
+
+        .stat-card .val {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .stat-card .lbl {
+            font-size: 0.78rem;
+            color: var(--muted);
+            margin-top: 0.25rem;
+        }
+
+        /* SECTION */
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text);
+            margin: 2rem 0 1rem;
+            padding-left: 0.75rem;
+            border-left: 3px solid var(--accent);
+        }
+
+        /* RESULTS TABLE */
+        .table-wrap {
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+        }
+
+        thead {
+            background: var(--navy);
+        }
+
+        th {
+            padding: 0.85rem 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: #a0c4ff;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 0.75rem 1rem;
+            border-top: 1px solid var(--border);
+        }
+
+        tr:nth-child(even) td {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        tr:hover td {
+            background: rgba(61, 133, 200, 0.07);
+        }
+
+        .pre {
+            color: #7ec8f7;
+        }
+
+        .post {
+            color: #f78c7e;
+        }
+
+        .failed {
+            color: #27ae60;
+            font-weight: 600;
+        }
+
+        .nofail {
+            color: var(--muted);
+        }
+
+        .reduction {
+            font-weight: 600;
+        }
+
+        .high-red {
+            color: #e74c3c;
+        }
+
+        .med-red {
+            color: #e67e22;
+        }
+
+        /* PLOTS GRID */
+        .plots-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(580px, 1fr));
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 700px) {
+            .plots-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .plot-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .plot-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(61, 133, 200, 0.15);
+        }
+
+        .plot-card img {
+            width: 100%;
+            display: block;
+            background: #fff;
+        }
+
+        .plot-caption {
+            padding: 0.85rem 1rem;
+            font-size: 0.82rem;
+            color: var(--muted);
+            border-top: 1px solid var(--border);
+        }
+
+        .plot-caption strong {
+            color: var(--text);
+        }
+
+        /* BUTTONS */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5499d4;
+            transform: translateY(-1px);
+        }
+
+        .btn-danger {
+            background: var(--red);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #e74c3c;
+            transform: translateY(-1px);
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--accent);
+            border: 1px solid var(--accent);
+        }
+
+        .btn-outline:hover {
+            background: rgba(61, 133, 200, 0.1);
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+        }
+
+        /* RUN PANEL */
+        .run-panel {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .run-panel p {
+            color: var(--muted);
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+
+        #run-status {
+            margin-top: 1rem;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            display: none;
+        }
+
+        .status-running {
+            background: rgba(52, 152, 219, 0.15);
+            border: 1px solid rgba(52, 152, 219, 0.4);
+            color: #7ec8f7;
+        }
+
+        .status-done {
+            background: rgba(39, 174, 96, 0.15);
+            border: 1px solid rgba(39, 174, 96, 0.4);
+            color: #80e0a7;
+        }
+
+        .status-error {
+            background: rgba(192, 57, 43, 0.15);
+            border: 1px solid rgba(192, 57, 43, 0.4);
+            color: #f78c7e;
+        }
+
+        /* SPINNER */
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* FOOTER */
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--muted);
+            font-size: 0.8rem;
+            border-top: 1px solid var(--border);
+            margin-top: 3rem;
+        }
+
+        /* Erosion comparison */
+        .erosion-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 700px) {
+            .erosion-info {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .erosion-card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 1.25rem;
+            border: 1px solid var(--border);
+        }
+
+        .erosion-card.pre {
+            border-top: 3px solid #3d85c8;
+        }
+
+        .erosion-card.post {
+            border-top: 3px solid #c0392b;
+        }
+
+        .erosion-card h3 {
+            font-size: 0.95rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .erosion-card.pre h3 {
+            color: #7ec8f7;
+        }
+
+        .erosion-card.post h3 {
+            color: #f78c7e;
+        }
+
+        .erosion-card .kv {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.3rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: 0.83rem;
+        }
+
+        .erosion-card .kv:last-child {
+            border: none;
+        }
+
+        .erosion-card .kv span:first-child {
+            color: var(--muted);
+        }
+
+        .erosion-card .kv span:last-child {
+            font-weight: 500;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>🪨 Cyclic Triaxial Simulation</h1>
+        <p>Weathered Granite Residual Soil — Dynamic Behavior Under Internal Erosion</p>
+        <div class="badge-row">
+            <span class="badge">σ₃ = 200 kPa</span>
+            <span class="badge">CSR: 0.16 · 0.20 · 0.25 · 0.30</span>
+            <span class="badge">Erosion: 300 kPa water</span>
+            <span class="badge">Failure: 5% axial strain</span>
+            <span class="badge">8 working conditions</span>
+        </div>
+    </header>
+
+    <nav id="main-nav">
+        <a href="#overview" class="active">Overview</a>
+        <a href="#results">Results Table</a>
+        <a href="#plots">Plots</a>
+        <a href="#run">Re-Run</a>
+        <a href="/report" target="_blank">📄 PDF Report</a>
+    </nav>
+
+    <main>
+
+        <!-- STAT CARDS -->
+        <div class="stats-grid" id="overview">
+            {% for s in stats %}
+            <div class="stat-card">
+                <div class="val">{{ s.value }}</div>
+                <div class="lbl">{{ s.label }}</div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- 3D VISUALIZER -->
+        <div class="section-title">3D DEM Triaxial Compression State</div>
+        <div class="run-panel"
+            style="padding:0; overflow:hidden; border-radius:12px; height: 500px; position:relative; display:flex; justify-content:center; background:#1a2840;">
+            <img src="{{ image_url }}" alt="3D DEM Visualization" style="max-height: 100%; object-fit: contain;">
+        </div>
+
+        <!-- SOIL PROPERTIES COMPARISON -->
+        <div class="section-title">Soil Properties: Before vs After Erosion</div>
+        <div class="erosion-info">
+            <div class="erosion-card pre">
+                <h3>🔵 Pre-Erosion (Original Soil)</h3>
+                {% for k, v in pre_props.items() %}
+                <div class="kv"><span>{{ k }}</span><span>{{ v }}</span></div>
+                {% endfor %}
+            </div>
+            <div class="erosion-card post">
+                <h3>🔴 Post-Erosion (300 kPa water)</h3>
+                {% for k, v in post_props.items() %}
+                <div class="kv"><span>{{ k }}</span><span>{{ v }}</span></div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- RESULTS TABLE -->
+        <div class="section-title" id="results">Simulation Results — Cycles to Failure</div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Cyclic Stress Ratio (CSR)</th>
+                        <th>σd (kPa)</th>
+                        <th>Pre-Erosion Nf</th>
+                        <th>Post-Erosion Nf</th>
+                        <th>Strength Reduction</th>
+                        <th>Pre Failed?</th>
+                        <th>Post Failed?</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in table_rows %}
+                    <tr>
+                        <td><strong>{{ row.csr }}</strong></td>
+                        <td>{{ row.sigma_d }} kPa</td>
+                        <td class="pre"><strong>{{ row.nf_pre }}</strong></td>
+                        <td class="post"><strong>{{ row.nf_post }}</strong></td>
+                        <td class="reduction {% if row.reduction > 30 %}high-red{% else %}med-red{% endif %}">
+                            −{{ row.reduction }}%
+                        </td>
+                        <td class="{{ 'failed' if row.failed_pre else 'nofail' }}">
+                            {{ '✓ Yes' if row.failed_pre else '— No' }}
+                        </td>
+                        <td class="{{ 'failed' if row.failed_post else 'nofail' }}">
+                            {{ '✓ Yes' if row.failed_post else '— No' }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- PLOTS -->
+        <div class="section-title" id="plots">Simulation Output Plots</div>
+        <div class="plots-grid">
+            {% for plot in plots %}
+            <div class="plot-card">
+                <img src="/plots/{{ plot.filename }}" alt="{{ plot.title }}" loading="lazy">
+                <div class="plot-caption"><strong>{{ plot.title }}</strong> — {{ plot.desc }}</div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- RE-RUN PANEL -->
+        <div class="section-title" id="run">Re-Run Simulation</div>
+        <div class="run-panel">
+            <p>Click the button below to re-run all 8 working conditions. This will recompute all results, regenerate
+                plots, and update the PDF report. Takes about 30–60 seconds.</p>
+            <div class="btn-row">
+                <button class="btn btn-primary" onclick="runSimulation()">
+                    ▶ Run All 8 Conditions
+                </button>
+                <a href="/report" target="_blank" class="btn btn-outline">📄 Download PDF Report</a>
+                <a href="/csv" class="btn btn-outline">⬇ Download CSV Data</a>
+            </div>
+            <div id="run-status"></div>
+        </div>
+
+    </main>
+
+    <footer>
+        Cyclic Triaxial Simulation · Weathered Granite Residual Soil · Python + PFC3D FISH Integration<br>
+        Reference: 贾瑞玲 (Jia Ruiling) — Mechanical Properties and Micro-Pore Study of Weathered Granite Soil Under
+        Erosion
+    </footer>
+
+    <script>
+        // Smooth scroll nav highlighting
+        const sections = document.querySelectorAll('main [id]');
+        const navLinks = document.querySelectorAll('nav a');
+        window.addEventListener('scroll', () => {
+            let current = '';
+            sections.forEach(s => { if (window.scrollY >= s.offsetTop - 120) current = s.id; });
+            navLinks.forEach(a => {
+                a.classList.remove('active');
+                if (a.getAttribute('href') === '#' + current) a.classList.add('active');
+            });
+        });
+
+        // Run simulation via AJAX
+        function runSimulation() {
+            const btn = event.target;
+            const status = document.getElementById('run-status');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Running...';
+            status.className = 'status-running';
+            status.style.display = 'block';
+            status.innerHTML = '⏳ Simulation running — computing all 8 conditions, generating plots...';
+
+            fetch('/run', { method: 'POST' })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        status.className = 'status-done';
+                        status.innerHTML = '✓ Simulation complete! Reloading results...';
+                        setTimeout(() => location.reload(), 1500);
+                    } else {
+                        status.className = 'status-error';
+                        status.innerHTML = '✗ Error: ' + data.error;
+                        btn.disabled = false;
+                        btn.innerHTML = '▶ Run All 8 Conditions';
+                    }
+                })
+                .catch(err => {
+                    status.className = 'status-error';
+                    status.innerHTML = '✗ Network error: ' + err.message;
+                    btn.disabled = false;
+                    btn.innerHTML = '▶ Run All 8 Conditions';
+                });
+        }
+    </script>
+</body>
+
+</html>

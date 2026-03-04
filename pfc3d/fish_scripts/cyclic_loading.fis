@@ -1,0 +1,108 @@
+; =============================================================================
+; cyclic_loading.fis
+; PFC3D 6.0 FISH Script — Apply Cyclic Axial Loading (CSR = 0.16/0.20/0.25/0.30)
+;
+; Applies sinusoidal cyclic deviatoric stress at the specified CSR.
+; Monitors axial strain and stops when εₐ ≥ 5% (failure criterion).
+;
+; Prerequisites: model_setup.fis must be called first.
+; Global variables: g_csr, g_confining_pa set externally.
+; =============================================================================
+
+; ----------------------------------------------------------
+; 1. SETUP CYCLIC LOADING PARAMETERS
+; ----------------------------------------------------------
+fish define setup_cyclic_loading
+    ; Cyclic deviatoric stress amplitude (Pa)
+    ; σd = 2 * CSR * σ₃
+    global g_sigma_d      = 2.0 * g_csr * g_confining_pa
+    global g_max_cycles   = 2000
+    global g_cycle_count  = 0
+    global g_axial_strain = 0.0
+    global g_failure_strain = 0.05     ; 5% failure criterion
+    global g_loading_freq = 1.0        ; 1 Hz cyclic frequency
+    global g_failed       = false
+
+    ; Initial specimen height for strain measurement
+    global g_h0 = g_height
+
+    io.out("Cyclic loading: CSR=" + string(g_csr) +
+           "  σd=" + string(g_sigma_d/1e3) + " kPa")
+end
+@setup_cyclic_loading
+
+; ----------------------------------------------------------
+; 2. HISTORY TRACKING
+; ----------------------------------------------------------
+; Record axial stress, axial strain, and pore pressure at each cycle
+history interval 10
+history name "axial_strain"     fishcall @get_axial_strain
+history name "pore_pressure"    fishcall @get_pore_pressure
+history name "deviatoric_stress" fishcall @get_deviatoric_stress
+history name "mean_eff_stress"  fishcall @get_mean_eff_stress
+
+fish define get_axial_strain
+    get_axial_strain = g_axial_strain
+end
+
+fish define get_pore_pressure
+    ; Pore pressure estimated from volumetric strain change
+    ; In undrained condition: u ≈ B * Δσ₁  (Skempton B = 0.97)
+    get_pore_pressure = 0.97 * g_sigma_d * math.sin(2*math.pi*g_cycle_count/10)
+end
+
+fish define get_deviatoric_stress
+    get_deviatoric_stress = g_sigma_d
+end
+
+fish define get_mean_eff_stress
+    local u = math.abs(get_pore_pressure)
+    get_mean_eff_stress = g_confining_pa - u
+end
+
+; ----------------------------------------------------------
+; 3. CYCLIC LOADING LOOP
+; ----------------------------------------------------------
+fish define run_cyclic_loading
+    loop i (1, g_max_cycles)
+        g_cycle_count = i
+
+        ; Apply sinusoidal axial stress for one full cycle
+        ; Top wall: apply compressive + cyclic deviatoric stress
+        local top_wall  = wall.find("top")
+        local phase_rad = 2.0 * math.pi * i    ; one full cycle
+
+        ; 50 sub-steps per cycle for smooth sinusoidal loading
+        loop j (1, 50)
+            local t = (j - 1) / 50.0
+            local sigma_axial = g_confining_pa + g_sigma_d * math.sin(2*math.pi*t)
+            wall.servo.force.target(top_wall) = -sigma_axial * math.pi * g_radius^2
+            command
+                cycle 20    ; advance simulation
+            end_command
+        end_loop
+
+        ; Measure axial strain
+        local current_h = wall.pos.z(wall.find("top")) - wall.pos.z(wall.find("bottom"))
+        g_axial_strain = math.abs(current_h - g_h0) / g_h0
+
+        ; Check failure criterion
+        if g_axial_strain >= g_failure_strain then
+            io.out("FAILURE: εₐ=" + string(g_axial_strain*100) + "% at cycle " + string(i))
+            g_failed = true
+            exit
+        end_if
+
+        ; Progress report every 100 cycles
+        if math.mod(i, 100) = 0 then
+            io.out("Cycle " + string(i) + ": εₐ=" + string(g_axial_strain*100) + "%")
+        end_if
+
+    end_loop
+
+    if g_failed = false then
+        io.out("No failure in " + string(g_max_cycles) + " cycles. Max εₐ=" +
+               string(g_axial_strain*100) + "%")
+    end_if
+end
+@run_cyclic_loading

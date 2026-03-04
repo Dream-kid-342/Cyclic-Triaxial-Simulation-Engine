@@ -1,0 +1,53 @@
+{
+    "test_parameters": {
+        "confining_pressure": 200000.0,
+        "csr_values": [
+            0.16,
+            0.20,
+            0.25,
+            0.30
+        ],
+        "erosion_pressure": 300000.0,
+        "failure_strain": 0.05,
+        "max_cycles": 2000
+    },
+    "specimen_geometry": {
+        "height": 0.10,
+        "diameter": 0.050
+    },
+    "pre_erosion": {
+        "void_ratio": 0.85,
+        "specific_gravity": 2.65,
+        "friction_angle_deg": 32.0,
+        "cohesion": 8000.0,
+        "G_max": 55000000.0,
+        "gamma_ref": 0.0002,
+        "poisson_ratio": 0.30,
+        "psd": {
+            "d10": 0.002,
+            "d30": 0.010,
+            "d50": 0.050,
+            "d60": 0.090,
+            "fine_fraction": 0.35
+        },
+        "B_skempton": 0.97
+    },
+    "post_erosion": {
+        "void_ratio": 1.05,
+        "specific_gravity": 2.65,
+        "friction_angle_deg": 29.0,
+        "cohesion": 4000.0,
+        "G_max": 42000000.0,
+        "gamma_ref": 0.0003,
+        "poisson_ratio": 0.32,
+        "psd": {
+            "d10": 0.010,
+            "d30": 0.030,
+            "d50": 0.080,
+            "d60": 0.130,
+            "fine_fraction": 0.17
+        },
+        "eroded_fine_fraction": 0.18,
+        "B_skempton": 0.95
+    }
+}

@@ -1,0 +1,101 @@
+; =============================================================================
+; SIMPLE PFC3D 6 TRIAXIAL TEST SPECIMEN (WORKING BASE VERSION)
+; =============================================================================
+
+model new
+model large-strain on
+model title "Granite Residual Soil - Test Build"
+
+; ----------------------------------------------------------
+; 1. DOMAIN
+; ----------------------------------------------------------
+model domain extent -0.06 0.06 -0.06 0.06 -0.12 0.12
+model domain condition destroy
+
+; ----------------------------------------------------------
+; 2. SPECIMEN PARAMETERS
+; ----------------------------------------------------------
+[global g_height = 0.10]
+[global g_radius = 0.025]
+[global g_confining_pa = 200e3]
+
+[global g_psd_min = 0.0002]
+[global g_psd_max = 0.0010]
+
+[global g_kn = 1.0e7]
+[global g_ks = 5.0e6]
+[global g_fric = 0.6]
+[global g_damp = 0.05]
+
+; ----------------------------------------------------------
+; 3. CREATE CYLINDRICAL WALL
+; ----------------------------------------------------------
+wall generate cylinder ...
+    base 0 0 [-g_height/2] ...
+    axis 0 0 1 ...
+    radius [g_radius] ...
+    height [g_height]
+
+; Top & Bottom Platens
+wall generate plane position 0 0 [-g_height/2]
+wall generate plane position 0 0 [ g_height/2]
+
+; ----------------------------------------------------------
+; 4. GENERATE PARTICLES
+; ----------------------------------------------------------
+ball distribute radius [g_psd_min/2] [g_psd_max/2] ...
+    porosity 0.40 ...
+    box [-g_radius] [g_radius] [-g_radius] [g_radius] ...
+        [-g_height/2] [g_height/2]
+
+; Remove particles outside cylinder
+fish define trim_to_cylinder
+    loop foreach local b ball.list
+        local x = ball.pos.x(b)
+        local y = ball.pos.y(b)
+        if math.sqrt(x*x + y*y) > g_radius then
+            ball.delete(b)
+        endif
+    endloop
+end
+@trim_to_cylinder
+
+; ----------------------------------------------------------
+; 5. CONTACT MODEL (CORRECT PFC6 SYNTAX)
+; ----------------------------------------------------------
+contact cmat default model linear
+
+contact cmat default type ball-ball ...
+    property kn [g_kn] ks [g_ks] fric [g_fric]
+
+contact cmat default type ball-facet ...
+    property kn [g_kn] ks [g_ks] fric [g_fric]
+
+ball attribute density 2600 damp [g_damp]
+
+; ----------------------------------------------------------
+; 6. APPLY CONFINING PRESSURE USING SERVO
+; ----------------------------------------------------------
+fish define apply_confinement
+    loop foreach local w wall.list
+        wall.servo.active(w) = true
+        wall.servo.force.normal(w) = -g_confining_pa
+    endloop
+end
+@apply_confinement
+
+; ----------------------------------------------------------
+; 7. SOLVE / EQUILIBRATE
+; ----------------------------------------------------------
+model mechanical timestep auto
+model cycle 5000 calm 100
+
+; ----------------------------------------------------------
+; 8. VISUALIZATION
+; ----------------------------------------------------------
+plot create "Triaxial Specimen"
+plot item create ball
+plot item create wall
+plot view reset
+
+model save "triaxial_test_model"

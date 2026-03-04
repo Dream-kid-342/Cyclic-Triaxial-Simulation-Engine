@@ -1,0 +1,5 @@
+model new
+domain extent -0.06 0.06 -0.06 0.06 -0.12 0.12
+
+; test 5
+contact cmat default model linear property kn 1.0e8 ks 5.0e7 fric 0.58 dp_nratio 0.05
