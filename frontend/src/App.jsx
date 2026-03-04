@@ -13,6 +13,7 @@ function App() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [running, setRunning] = useState(false);
+    const [autoRotate, setAutoRotate] = useState(true);
 
     const [particles, setParticles] = useState([]);
     const [config3d, setConfig3d] = useState({
@@ -150,7 +151,8 @@ function App() {
                     boxHeight: 100 * config3d.height,
                     boxDepth: 100 * (config3d.radius * 2),
                     viewControl: {
-                        autoRotate: false,
+                        autoRotate: autoRotate,
+                        autoRotateSpeed: 10,
                         beta: 40,
                         alpha: 20,
                         distance: 200
@@ -252,6 +254,16 @@ function App() {
                             <h3><Activity size={20} color="#f87171" /> Rendering Style</h3>
                             <div className="control-group" style={{ display: 'flex', justifyContent: 'space-between' }}><label>Base:</label><input type="color" value={config3d.colors.start} onChange={e => setConfig3d({ ...config3d, colors: { ...config3d.colors, start: e.target.value } })} /></div>
                             <div className="control-group" style={{ display: 'flex', justifyContent: 'space-between' }}><label>Apex:</label><input type="color" value={config3d.colors.end} onChange={e => setConfig3d({ ...config3d, colors: { ...config3d.colors, end: e.target.value } })} /></div>
+                            <div className="control-group" style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '0.5rem' }}>
+                                <label style={{ margin: 0 }}>Auto Rotate:</label>
+                                <button
+                                    className={`btn ${autoRotate ? 'btn-primary' : 'btn-secondary'}`}
+                                    onClick={() => setAutoRotate(!autoRotate)}
+                                    style={{ padding: '0.2rem 1rem', fontSize: '0.8rem' }}
+                                >
+                                    {autoRotate ? "ON" : "OFF"}
+                                </button>
+                            </div>
                             <div style={{ marginTop: '1rem', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
                                 <button className="btn btn-primary" onClick={saveConfig3d}><Save size={16} /> Set Default</button>
                                 <button className="btn btn-secondary" onClick={() => {
