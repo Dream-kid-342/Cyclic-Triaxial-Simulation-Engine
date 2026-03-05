@@ -8,10 +8,13 @@ Produces all 5 required output arrays per working condition.
 
 import numpy as np
 from dataclasses import dataclass, field
-from config import CONFINING_PRESSURE, FAILURE_STRAIN, MAX_CYCLES, CSR_VALUES
+import importlib
+import config
+
 
 
 @dataclass
+
 class CyclicTestResult:
     erosion_state:       str
     csr:                 float
@@ -57,7 +60,7 @@ def run_single(erosion_state: str, csr: float) -> CyclicTestResult:
     from config import PRE_EROSION, POST_EROSION
     params = PRE_EROSION if erosion_state == "pre" else POST_EROSION
 
-    sigma3   = CONFINING_PRESSURE       # Pa
+    sigma3   = config.CONFINING_PRESSURE       # Pa
     sigma_d  = 2.0 * csr * sigma3      # Cyclic deviatoric stress amplitude
     G_max    = params["G_max"]
     gamma_r  = params["gamma_ref"]
@@ -66,7 +69,7 @@ def run_single(erosion_state: str, csr: float) -> CyclicTestResult:
     phi_deg  = params["friction_angle_deg"]
 
     Nf_est = _estimate_nf(erosion_state, csr)
-    N_max  = min(Nf_est * 3, MAX_CYCLES)    # simulate up to 3× estimated Nf
+    N_max  = min(Nf_est * 3, config.MAX_CYCLES)    # simulate up to 3× estimated Nf
 
     # ── Cycle index array ───────────────────────────────────────────
     N = np.arange(1, N_max + 1, dtype=float)
@@ -102,9 +105,10 @@ def run_single(erosion_state: str, csr: float) -> CyclicTestResult:
     q          = sigma1_eff - sig3_eff
 
     # ── Find failure point (first N where epsilon >= 5%) ─────────────
-    fail_idx = np.argmax(epsilon_cumulative >= FAILURE_STRAIN)
-    if epsilon_cumulative[fail_idx] >= FAILURE_STRAIN:
+    fail_idx = np.argmax(epsilon_cumulative >= config.FAILURE_STRAIN)
+    if epsilon_cumulative[fail_idx] >= config.FAILURE_STRAIN:
         failed  = True
+
         n_fail  = int(N[fail_idx])
         sl      = fail_idx + 1   # slice up to failure
     else:
@@ -139,7 +143,7 @@ def run_all_conditions(verbose: bool = False) -> dict:
         print("  " + label)
         print("=" * 55)
 
-        for csr in CSR_VALUES:
+        for csr in config.CSR_VALUES:
             r = run_single(state, csr)
             results[state][csr] = r
             status = ("FAILED at cycle " + str(r.n_cycles)) if r.failed \

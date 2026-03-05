@@ -12,7 +12,7 @@ from the reference paper to estimate:
 """
 
 import numpy as np
-from config import POST_EROSION, PRE_EROSION
+import config
 
 
 class ErosionProcessor:
@@ -21,12 +21,20 @@ class ErosionProcessor:
     internal erosion caused by 300 kPa water pressure.
     """
 
-    # CT-scan derived erosion parameters (from reference paper)
-    ERODED_FINE_FRACTION = POST_EROSION["eroded_fine_fraction"]  # 18% fines removed
+    @property
+    def ERODED_FINE_FRACTION(self):
+         return config.POST_EROSION["eroded_fine_fraction"]
 
     def __init__(self):
-        self.pre_params  = PRE_EROSION.copy()
-        self.post_params = POST_EROSION.copy()
+        # We don't copy params anymore, we pull from config directly
+        pass
+
+    @property
+    def pre_params(self): return config.PRE_EROSION
+
+    @property
+    def post_params(self): return config.POST_EROSION
+
 
     def void_ratio_change(self) -> dict:
         """

@@ -14,6 +14,11 @@ function App() {
     const [error, setError] = useState(null);
     const [running, setRunning] = useState(false);
     const [autoRotate, setAutoRotate] = useState(true);
+    const [isProcessing, setIsProcessing] = useState(false);
+    const [processStep, setProcessStep] = useState("");
+    const [plotTimestamp, setPlotTimestamp] = useState(Date.now());
+
+
 
     const [particles, setParticles] = useState([]);
     const [config3d, setConfig3d] = useState({
@@ -90,16 +95,36 @@ function App() {
 
     const saveConfigSim = async () => {
         try {
+            setIsProcessing(true);
+            setProcessStep("Applying Configuration Changes...");
             const res = await fetch('/api/config-sim', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(configSim)
             });
-            if ((await res.json()).success) {
-                alert("Simulation Set Applied. Re-run pipeline to update analytical results.");
-                await Promise.all([fetchData(), fetchConfig3d()]);
+            const data = await res.json();
+            if (data.success) {
+                setProcessStep("Config Applied. Running Simulation Batch Pipeline...");
+                const runRes = await fetch('/run', { method: 'POST' });
+                const runData = await runRes.json();
+                if (runData.success) {
+                    setProcessStep("Finalizing Results...");
+                    setPlotTimestamp(Date.now());
+                    await Promise.all([fetchData(), fetchParticles()]);
+                } else {
+
+                    alert("Simulation Error: " + runData.error);
+                }
+            } else {
+                alert("Config Error: " + data.error);
             }
-        } catch (err) { }
+        } catch (err) {
+            alert("Network error during processing");
+        } finally {
+            setIsProcessing(false);
+            setProcessStep("");
+        }
     };
+
 
     const resetToOriginal = async () => {
         if (!confirm("Restore all systems to original baseline template?")) return;
@@ -121,6 +146,16 @@ function App() {
             else alert("Error: " + json.error);
         } catch (err) { alert("Network error"); } finally { setRunning(false); }
     };
+
+    const launchPFC3D = async () => {
+        try {
+            const res = await fetch('/api/run-pfc3d', { method: 'POST' });
+            const json = await res.json();
+            if (json.success) alert(json.message);
+            else alert("Error: " + json.error);
+        } catch (err) { alert("Network error"); }
+    };
+
     // --- ECharts-GL Components ---
     const ThreeDScene = ({ particles, config3d }) => {
         const option = useMemo(() => {
@@ -189,10 +224,26 @@ function App() {
 
     if (loading) return <div className="loader-container"><div className="spinner"></div></div>;
 
+    const ProcessingOverlay = () => (
+        <div className="spinner-overlay" style={{
+            position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+            background: 'rgba(2,6,23,0.9)', zIndex: 9999,
+            display: 'flex', flexDirection: 'column', gap: '1.5rem',
+            borderRadius: 0, width: '100%', height: '100%'
+        }}>
+            <div className="spinner"></div>
+            <div style={{ color: '#60a5fa', fontSize: '1.2rem', fontWeight: '500', animation: 'pulse 2s infinite' }}>{processStep}</div>
+        </div>
+    );
+
     if (view === 'settings') {
+        if (!configSim) return <div className="loader-container"><div className="spinner"></div><p>Loading Configuration...</p></div>;
         return (
             <div className="app-container">
+                {isProcessing && <ProcessingOverlay />}
                 <header className="header glass" style={{ padding: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+
+
                     <div><h1>Dataset Management</h1><p>Soil Samples & Test Parameters</p></div>
                     <button className="btn btn-secondary" onClick={() => setView('dashboard')}><Home size={18} /> Dashboard</button>
                 </header>
@@ -224,9 +275,10 @@ function App() {
                             </div>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                                 <button className="btn btn-primary" style={{ width: '100%' }} onClick={saveConfigSim}>
-                                    <Save size={18} /> Apply Changes
+                                    <Save size={18} /> Apply Changes & Run Simulation
                                 </button>
                                 <button className="btn btn-danger" style={{ width: '100%' }} onClick={resetToOriginal}>
+
                                     <RotateCcw size={18} /> Reset to Baseline
                                 </button>
                             </div>
@@ -305,14 +357,17 @@ function App() {
 
     return (
         <div className="app-container">
+            {isProcessing && <ProcessingOverlay />}
             <header className="header glass">
                 <h1>Cyclic Triaxial Simulation Engine</h1>
                 <p>Advanced Research Platform for Soil Liquefaction & Internal Erosion</p>
                 <div style={{ display: 'flex', gap: '1.25rem', justifyContent: 'center', marginTop: '2rem' }}>
                     <button className="btn btn-secondary" style={{ padding: '0.8rem 2rem' }} onClick={() => setView('settings')}><Database size={18} /> Manage Dataset</button>
                     <button className="btn btn-primary" style={{ padding: '0.8rem 2rem' }} onClick={() => setView('visualizer')}><Maximize2 size={18} /> 3D Analysis</button>
+                    <button className="btn btn-danger" style={{ padding: '0.8rem 2rem', background: 'linear-gradient(45deg, #1e293b, #ef4444)', border: 'none' }} onClick={launchPFC3D}><Layers size={18} /> PFC3D Pipeline</button>
                 </div>
             </header>
+
 
             <div className="stats-grid">
                 {data?.stats.map((stat, i) => (<div key={i} className="stat-card glass"><div className="stat-value">{stat.value}</div><div className="stat-label">{stat.label}</div></div>))}
@@ -362,10 +417,11 @@ function App() {
             <div className="plots-grid" style={{ marginTop: '2rem' }}>
                 {data?.plots.map((plot, i) => (
                     <div key={i} className="plot-item glass">
-                        <img src={`/plots/${plot.filename}`} alt={plot.title} loading="lazy" />
+                        <img src={`/plots/${plot.filename}?t=${plotTimestamp}`} alt={plot.title} loading="lazy" />
                         <div className="plot-item-info"><h4>{plot.title}</h4><p>{plot.desc}</p></div>
                     </div>
                 ))}
+
             </div>
 
             <div className="controls glass" style={{ marginTop: '3rem', padding: '2.5rem' }}>

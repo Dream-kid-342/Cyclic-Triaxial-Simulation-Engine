@@ -248,9 +248,9 @@ def api_config_sim():
             if os.path.exists(template_path):
                 import shutil
                 shutil.copy(template_path, file_path)
-                import importlib
                 import config
-                importlib.reload(config)
+                config.refresh()
+
                 return jsonify({"success": True, "message": "Reset to original template"})
             return jsonify({"success": False, "error": "Template not found"}), 404
         except Exception as e:
@@ -259,14 +259,15 @@ def api_config_sim():
     if request.method == "POST":
         try:
             new_config = request.json
-            with open(config_path, "w") as f:
+            with open(file_path, "w") as f:
                 json.dump(new_config, f, indent=4)
-            import importlib
             import config
-            importlib.reload(config)
+            config.refresh()
+
             return jsonify({"success": True, "message": "Simulation parameters updated"})
         except Exception as e:
             return jsonify({"success": False, "error": str(e)}), 500
+
     
     # GET
     try:
@@ -407,14 +408,12 @@ def run_simulation():
     global _results_cache
     try:
         # Reload configuration before running
-        import importlib
         import config
-        importlib.reload(config)
+        config.refresh()
 
         from simulator.cyclic_triaxial import run_all_conditions
         from analysis.plots import generate_all_plots
         from analysis.export import export_results_csv, generate_pdf_report
-        from config import CSR_VALUES
 
         os.makedirs(os.path.join(BASE, "output", "results"), exist_ok=True)
         os.makedirs(os.path.join(BASE, "output", "plots"),   exist_ok=True)
@@ -425,16 +424,35 @@ def run_simulation():
         generate_pdf_report(results, plots)
 
         with _cache_lock:
-            _results_cache = (results, CSR_VALUES)
+            _results_cache = (results, config.CSR_VALUES)
+
 
         return jsonify({"success": True, "message": "Simulation complete"})
     except Exception as e:
         import traceback
         return jsonify({"success": False, "error": str(e),
                         "trace": traceback.format_exc()}), 500
+@app.route("/api/run-pfc3d", methods=["POST"])
+def run_pfc3d():
+    """Trigger the PFC3D bridge execution."""
+    try:
+        from pfc3d.pfc_bridge import PFC3DBridge
+        bridge = PFC3DBridge()
+        if not bridge.is_available:
+            return jsonify({"success": False, "error": "PFC3D not found on this system."}), 404
+        
+        # Run in a separate thread to avoid blocking Flask
+        def run_it():
+            bridge.run_all(verbose=True)
+            
+        threading.Thread(target=run_it).start()
+        return jsonify({"success": True, "message": "PFC3D Pipeline Started. Check the software window."})
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 500
 
 
 if __name__ == "__main__":
+
     print("\n" + "="*60)
     print("  Cyclic Triaxial Simulation -- Web Interface")
     print("  Open in your browser: http://127.0.0.1:5000")

@@ -101,27 +101,27 @@ def main():
     print(f"  Engine status: {bridge.status_message()}")
 
     if args.info:
-        from config import (CSR_VALUES, CONFINING_PRESSURE, FAILURE_STRAIN,
-                            EROSION_PRESSURE, PRE_EROSION, POST_EROSION)
+        import config
         print(f"""
   ── Simulation Parameters ───────────────────────────────
-  Confining Pressure : {CONFINING_PRESSURE/1e3:.0f} kPa
-  CSR Values         : {CSR_VALUES}
-  Erosion Pressure   : {EROSION_PRESSURE/1e3:.0f} kPa
-  Failure Criterion  : {FAILURE_STRAIN*100:.0f}% axial strain
+  Confining Pressure : {config.CONFINING_PRESSURE/1e3:.0f} kPa
+  CSR Values         : {config.CSR_VALUES}
+  Erosion Pressure   : {config.EROSION_PRESSURE/1e3:.0f} kPa
+  Failure Criterion  : {config.FAILURE_STRAIN*100:.0f}% axial strain
 
   Pre-Erosion Soil:
-    Void ratio     : {PRE_EROSION['void_ratio']}
-    Friction angle : {PRE_EROSION['friction_angle_deg']}°
-    G_max          : {PRE_EROSION['G_max']/1e6:.0f} MPa
+    Void ratio     : {config.PRE_EROSION['void_ratio']}
+    Friction angle : {config.PRE_EROSION['friction_angle_deg']}°
+    G_max          : {config.PRE_EROSION['G_max']/1e6:.0f} MPa
 
   Post-Erosion Soil (after 300kPa water):
-    Void ratio     : {POST_EROSION['void_ratio']}
-    Friction angle : {POST_EROSION['friction_angle_deg']}°
-    G_max          : {POST_EROSION['G_max']/1e6:.0f} MPa
-    Fines removed  : {POST_EROSION['eroded_fine_fraction']*100:.0f}%
+    Void ratio     : {config.POST_EROSION['void_ratio']}
+    Friction angle : {config.POST_EROSION['friction_angle_deg']}°
+    G_max          : {config.POST_EROSION['G_max']/1e6:.0f} MPa
+    Fines removed  : {config.POST_EROSION['eroded_fine_fraction']*100:.0f}%
   ──────────────────────────────────────────────────────
 """)
+
         return
 
     # --- Erosion Summary ---
@@ -177,12 +177,13 @@ def main():
         pdf_path = None
 
     # --- Final Summary Table ---
-    from config import CSR_VALUES
+    import config
     print(f"""
   ── Results Summary ─────────────────────────────────────
   {'CSR':<8} {'Pre-Erosion Nf':>16} {'Post-Erosion Nf':>16} {'Reduction':>12}
   {'─'*52}""")
-    for csr in CSR_VALUES:
+    for csr in config.CSR_VALUES:
+
         nf_pre  = results["pre"][csr].n_cycles
         nf_post = results["post"][csr].n_cycles
         failed_p = "✓" if results["pre"][csr].failed  else "—"

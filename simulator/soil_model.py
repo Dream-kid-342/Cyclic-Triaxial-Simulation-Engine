@@ -6,7 +6,8 @@ Loads pre-erosion or post-erosion properties from config.py.
 """
 
 import numpy as np
-from config import PRE_EROSION, POST_EROSION, CONFINING_PRESSURE
+import numpy as np
+import config
 
 
 class SoilModel:
@@ -24,9 +25,9 @@ class SoilModel:
             'post' — after 300 kPa water pressure erosion
         """
         if erosion_state.lower() == "pre":
-            params = PRE_EROSION
+            params = config.PRE_EROSION
         elif erosion_state.lower() == "post":
-            params = POST_EROSION
+            params = config.POST_EROSION
         else:
             raise ValueError("erosion_state must be 'pre' or 'post'")
 
@@ -42,7 +43,7 @@ class SoilModel:
         self.nu               = params["poisson_ratio"]
         self.B_skempton       = params["B_skempton"]
         self.psd              = params["psd"]
-        self.confining_press  = CONFINING_PRESSURE                   # Pa
+        self.confining_press  = config.CONFINING_PRESSURE                   # Pa
 
     # ------------------------------------------------------------------
     # Derived quantities
