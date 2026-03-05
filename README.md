@@ -13,6 +13,7 @@ This project provides a sophisticated platform for geotechnical engineers and re
 - **Modern Web Dashboard**: Interactive React-based UI for real-time visualization and parameter control.
 - **3D Particle Visualization**: High-performance rendering of specimen particle structures using ECharts-GL.
 - **Automated Reporting**: Generates scientific PDF reports with comparison plots (Stress-Strain, PSD, Pore Pressure, etc.).
+- **Dynamic Dataset Management**: Seamlessly load, edit, and export custom simulation datasets through the web interface with real-time analysis updates.
 
 ## 🏗️ Project Structure
 

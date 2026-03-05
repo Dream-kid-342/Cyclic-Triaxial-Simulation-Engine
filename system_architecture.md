@@ -13,7 +13,7 @@ graph TD
     
     subgraph "Backend Layer (Flask)"
         API[Flask API / app.py]
-        Config[Config Management / config.py]
+        Config[Dynamic Config / config.py]
     end
 
     subgraph "Simulation Engines"
@@ -61,14 +61,16 @@ graph TD
 - **PFC3D Engine**: Integrates with Itasca's Particle Flow Code (PFC3D) using the `itasca` Python module. It performs true Discrete Element Method (DEM) simulations of individual particle interactions.
 
 ### 2.4 Data & Storage
+- **Dynamic Configuration**: Handled by `config.py`, which supports real-time parameter reloading via `config.refresh()`. The analysis layer is designed to be "config-aware," fetching values directly from the `config` module for every run.
 - **CSV Output**: Raw data for every cycle is exported to `output/results/`.
-- **Plotting**: Static images are generated using Matplotlib and saved to `output/plots/`.
-- **PDF Reporting**: Comprehensive scientific reports are automatically generated using ReportLab.
+- **Plotting**: Analytical plots are generated using Matplotlib in `analysis/plots.py`. The module uses dynamic config access to ensure plots reflect the most recently loaded dataset.
+- **PDF Reporting**: Comprehensive scientific reports are automatically generated using ReportLab, incorporating dynamic data and plots.
 
 ## 3. Data Flow
 
 1. **Input**: User modifies parameters via the React UI or `config_sim.json`.
-2. **Execution**: The Flask backend (or CLI) triggers the selected simulation engine.
-3. **Processing**: The engine calculates cyclic behavior (pre and post-erosion).
-4. **Analysis**: Results are passed to the analysis module to generate comparison plots and CSVs.
-5. **Output**: The frontend fetches JSON data for live viewing, and the user can download the PDF Report or raw CSV data.
+2. **Reload**: The system calls `config.refresh()`, updating the global simulation state.
+3. **Execution**: The Flask backend (or CLI) triggers the selected simulation engine.
+4. **Processing**: The engine calculates cyclic behavior (pre and post-erosion) using current parameters.
+5. **Analysis**: The analysis modules fetch active parameters from the `config` module to generate accurate comparison plots and CSVs.
+6. **Output**: The frontend fetches JSON data and dynamic plots for live viewing; the user can download the finalized PDF Report or raw CSV data.
