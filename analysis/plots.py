@@ -21,7 +21,7 @@ import matplotlib.gridspec as gridspec
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
-from config import CSR_VALUES, CONFINING_PRESSURE, PLOTS_DIR, PLOT_DPI
+import config
 
 
 # ───────────────────────────── STYLE CONSTANTS ────────────────────────────────
@@ -42,9 +42,9 @@ def _setup_style():
         "grid.alpha":        0.3,
         "grid.linestyle":    "--",
         "legend.fontsize":   9,
-        "figure.dpi":        PLOT_DPI,
+        "figure.dpi":        config.PLOT_DPI,
         "savefig.bbox":      "tight",
-        "savefig.dpi":       PLOT_DPI,
+        "savefig.dpi":       config.PLOT_DPI,
     })
 
 def _label(csr): return f"CSR = {csr:.2f}"
@@ -69,7 +69,7 @@ def plot_pore_pressure(results: dict, save: bool = True) -> str:
         state_label = "Pre-Erosion" if state == "pre" else "Post-Erosion (300 kPa)"
         ax.set_title(state_label, color=title_color, fontweight="bold")
 
-        for i, csr in enumerate(CSR_VALUES):
+        for i, csr in enumerate(config.CSR_VALUES):
             r = results[state][csr]
             ax.plot(r.cycles, r.pore_pressure_ratio,
                     color=CSR_COLORS[i], lw=LINEWIDTH, alpha=ALPHA,
@@ -84,7 +84,7 @@ def plot_pore_pressure(results: dict, save: bool = True) -> str:
         ax.tick_params(direction="in")
 
     plt.tight_layout()
-    path = os.path.join(PLOTS_DIR, "01_pore_pressure.png")
+    path = os.path.join(config.PLOTS_DIR, "01_pore_pressure.png")
     if save:
         plt.savefig(path)
     plt.close()
@@ -105,7 +105,7 @@ def plot_axial_strain(results: dict, save: bool = True) -> str:
         state_label = "Pre-Erosion" if state == "pre" else "Post-Erosion (300 kPa)"
         ax.set_title(state_label, color=title_color, fontweight="bold")
 
-        for i, csr in enumerate(CSR_VALUES):
+        for i, csr in enumerate(config.CSR_VALUES):
             r = results[state][csr]
             ax.plot(r.cycles, r.axial_strain * 100,
                     color=CSR_COLORS[i], lw=LINEWIDTH, alpha=ALPHA,
@@ -118,7 +118,7 @@ def plot_axial_strain(results: dict, save: bool = True) -> str:
         ax.tick_params(direction="in")
 
     plt.tight_layout()
-    path = os.path.join(PLOTS_DIR, "02_axial_strain.png")
+    path = os.path.join(config.PLOTS_DIR, "02_axial_strain.png")
     if save: plt.savefig(path)
     plt.close()
     return path
@@ -137,7 +137,7 @@ def plot_stress_strain(results: dict, save: bool = True) -> str:
         state_label = "Pre-Erosion" if state == "pre" else "Post-Erosion"
         ax.set_title(state_label, color=title_color, fontweight="bold")
 
-        for i, csr in enumerate(CSR_VALUES):
+        for i, csr in enumerate(config.CSR_VALUES):
             r = results[state][csr]
             strain_pct = r.axial_strain * 100
             stress_kpa = _kPa(r.deviatoric_stress)
@@ -152,7 +152,7 @@ def plot_stress_strain(results: dict, save: bool = True) -> str:
         ax.tick_params(direction="in")
 
     plt.tight_layout()
-    path = os.path.join(PLOTS_DIR, "03_stress_strain.png")
+    path = os.path.join(config.PLOTS_DIR, "03_stress_strain.png")
     if save: plt.savefig(path)
     plt.close()
     return path
@@ -181,14 +181,14 @@ def plot_effective_stress_path(results: dict, save: bool = True) -> str:
         phi_rad = np.radians(params["friction_angle_deg"])
         M = 6 * np.sin(phi_rad) / (3 - np.sin(phi_rad))
 
-        p_range = np.linspace(0, _kPa(CONFINING_PRESSURE) * 1.5, 100)
+        p_range = np.linspace(0, _kPa(config.CONFINING_PRESSURE) * 1.5, 100)
         ax.plot(p_range, M * p_range, "r--", lw=1.5, alpha=0.7, label="Failure line (M-C)")
 
         # Mark initial stress state
-        p0 = _kPa(CONFINING_PRESSURE)
+        p0 = _kPa(config.CONFINING_PRESSURE)
         ax.scatter([p0], [0], s=80, color="black", zorder=5, label="Initial state")
 
-        for i, csr in enumerate(CSR_VALUES):
+        for i, csr in enumerate(config.CSR_VALUES):
             r = results[state][csr]
             p_kpa = _kPa(r.effective_p)
             q_kpa = _kPa(r.q_stress)
@@ -206,7 +206,7 @@ def plot_effective_stress_path(results: dict, save: bool = True) -> str:
         ax.tick_params(direction="in")
 
     plt.tight_layout()
-    path = os.path.join(PLOTS_DIR, "04_effective_stress_path.png")
+    path = os.path.join(config.PLOTS_DIR, "04_effective_stress_path.png")
     if save: plt.savefig(path)
     plt.close()
     return path
@@ -219,20 +219,20 @@ def plot_dynamic_strength(results: dict, save: bool = True) -> str:
     _setup_style()
     fig, ax = plt.subplots(figsize=(9, 6))
 
-    nf_pre  = [results["pre"][csr].n_cycles  for csr in CSR_VALUES]
-    nf_post = [results["post"][csr].n_cycles for csr in CSR_VALUES]
+    nf_pre  = [results["pre"][csr].n_cycles  for csr in config.CSR_VALUES]
+    nf_post = [results["post"][csr].n_cycles for csr in config.CSR_VALUES]
 
-    ax.semilogy(CSR_VALUES, nf_pre,  "o-", color=PRE_COLOR,  lw=LINEWIDTH+0.5,
+    ax.semilogy(config.CSR_VALUES, nf_pre,  "o-", color=PRE_COLOR,  lw=LINEWIDTH+0.5,
                 markersize=8, label="Pre-Erosion")
-    ax.semilogy(CSR_VALUES, nf_post, "s-", color=POST_COLOR, lw=LINEWIDTH+0.5,
+    ax.semilogy(config.CSR_VALUES, nf_post, "s-", color=POST_COLOR, lw=LINEWIDTH+0.5,
                 markersize=8, label="Post-Erosion (300 kPa)")
 
     # Shade the area between curves to highlight strength reduction
-    ax.fill_between(CSR_VALUES, nf_pre, nf_post,
+    ax.fill_between(config.CSR_VALUES, nf_pre, nf_post,
                     alpha=0.12, color="gray", label="Erosion effect")
 
     # Annotate the reduction at each CSR
-    for csr, np_, npo in zip(CSR_VALUES, nf_pre, nf_post):
+    for csr, np_, npo in zip(config.CSR_VALUES, nf_pre, nf_post):
         reduction = (1 - npo / np_) * 100 if np_ > 0 else 0
         ax.annotate(f"−{reduction:.0f}%", xy=(csr, npo),
                     xytext=(csr + 0.003, npo * 1.4),
@@ -248,7 +248,7 @@ def plot_dynamic_strength(results: dict, save: bool = True) -> str:
     ax.set_xlim(0.14, 0.32)
 
     plt.tight_layout()
-    path = os.path.join(PLOTS_DIR, "05_dynamic_strength.png")
+    path = os.path.join(config.PLOTS_DIR, "05_dynamic_strength.png")
     if save: plt.savefig(path)
     plt.close()
     return path
@@ -286,7 +286,7 @@ def plot_psd_curves(save: bool = True) -> str:
     ax.tick_params(direction="in")
 
     plt.tight_layout()
-    path = os.path.join(PLOTS_DIR, "00_particle_size_distribution.png")
+    path = os.path.join(config.PLOTS_DIR, "00_particle_size_distribution.png")
     if save: plt.savefig(path)
     plt.close()
     return path
@@ -297,7 +297,7 @@ def plot_psd_curves(save: bool = True) -> str:
 # ==============================================================================
 def generate_all_plots(results: dict) -> list:
     """Generate and save all required plots. Returns list of saved file paths."""
-    os.makedirs(PLOTS_DIR, exist_ok=True)
+    os.makedirs(config.PLOTS_DIR, exist_ok=True)
     saved = []
 
     print("\n  Generating plots...")

@@ -9,8 +9,7 @@ Exports simulation results to:
 import os
 import csv
 import datetime
-from config import (CSR_VALUES, CONFINING_PRESSURE,
-                    RESULTS_DIR, REPORT_PDF, PLOTS_DIR)
+import config
 
 
 def export_results_csv(results: dict) -> list:
@@ -19,13 +18,13 @@ def export_results_csv(results: dict) -> list:
 
     Returns list of saved CSV file paths.
     """
-    os.makedirs(RESULTS_DIR, exist_ok=True)
+    os.makedirs(config.RESULTS_DIR, exist_ok=True)
     saved = []
 
     for state in ["pre", "post"]:
-        for csr in CSR_VALUES:
+        for csr in config.CSR_VALUES:
             r = results[state][csr]
-            filename = f"{RESULTS_DIR}/condition_{state}_erosion_CSR{csr:.2f}.csv"
+            filename = f"{config.RESULTS_DIR}/condition_{state}_erosion_CSR{csr:.2f}.csv"
 
             with open(filename, "w", newline="") as f:
                 writer = csv.writer(f)
@@ -33,7 +32,7 @@ def export_results_csv(results: dict) -> list:
                     "# Cyclic Triaxial Simulation Results",
                     f"State={r.erosion_state}-erosion",
                     f"CSR={csr:.2f}",
-                    f"Confining_Pressure_kPa={CONFINING_PRESSURE/1e3:.0f}",
+                    f"Confining_Pressure_kPa={config.CONFINING_PRESSURE/1e3:.0f}",
                     f"Cycles_to_Failure={r.n_cycles}",
                     f"Failed={r.failed}",
                 ])
@@ -58,7 +57,7 @@ def export_results_csv(results: dict) -> list:
                     ])
             saved.append(filename)
 
-    print(f"\n  Exported {len(saved)} CSV files to {RESULTS_DIR}/")
+    print(f"\n  Exported {len(saved)} CSV files to {config.RESULTS_DIR}/")
     return saved
 
 
@@ -75,10 +74,10 @@ def generate_pdf_report(results: dict, plot_paths: list) -> str:
                                     PageBreak)
     from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_LEFT
 
-    os.makedirs(os.path.dirname(REPORT_PDF) if os.path.dirname(REPORT_PDF) else ".", exist_ok=True)
+    os.makedirs(os.path.dirname(config.REPORT_PDF) if os.path.dirname(config.REPORT_PDF) else ".", exist_ok=True)
 
     doc = SimpleDocTemplate(
-        REPORT_PDF, pagesize=A4,
+        config.REPORT_PDF, pagesize=A4,
         rightMargin=2*cm, leftMargin=2*cm,
         topMargin=2*cm, bottomMargin=2*cm
     )
@@ -167,7 +166,7 @@ def generate_pdf_report(results: dict, plot_paths: list) -> str:
     story.append(Paragraph("3. Summary of Results — Cycles to Failure", h1_s))
     nf_header = ["CSR", "Pre-Erosion Nf", "Post-Erosion Nf", "Strength Reduction (%)"]
     nf_rows   = [nf_header]
-    for csr in CSR_VALUES:
+    for csr in config.CSR_VALUES:
         nf_pre  = results["pre"][csr].n_cycles
         nf_post = results["post"][csr].n_cycles
         failed_pre  = "✓" if results["pre"][csr].failed  else "—"
@@ -220,7 +219,7 @@ def generate_pdf_report(results: dict, plot_paths: list) -> str:
     ]
 
     for fname, caption in plot_info:
-        fpath = os.path.join(PLOTS_DIR, fname)
+        fpath = os.path.join(config.PLOTS_DIR, fname)
         story.extend(img(fpath, caption))
 
     # === 5. CONCLUSIONS ===
@@ -245,5 +244,5 @@ def generate_pdf_report(results: dict, plot_paths: list) -> str:
                        textColor=colors.grey, alignment=TA_CENTER)))
 
     doc.build(story)
-    print(f"\n  PDF report saved: {REPORT_PDF}")
-    return REPORT_PDF
+    print(f"\n  PDF report saved: {config.REPORT_PDF}")
+    return config.REPORT_PDF

@@ -132,11 +132,8 @@ def main():
     # --- Quick test mode ---
     if args.test:
         print("  Running quick test (pre-erosion, CSR=0.20)...")
-        from simulator.soil_model import SoilModel
-        from simulator.cyclic_triaxial import CyclicTriaxialSimulator
-        soil = SoilModel("pre")
-        sim  = CyclicTriaxialSimulator(soil, 0.20, verbose=True)
-        r    = sim.run()
+        from simulator.cyclic_triaxial import run_single
+        r = run_single("pre", 0.20)
         print(f"\n  Test complete: Nf={r.n_cycles}, "
               f"max_strain={r.axial_strain[-1]*100:.2f}%, failed={r.failed}")
         return
